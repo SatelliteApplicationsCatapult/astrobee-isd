@@ -45,6 +45,7 @@ class BeecoreController(object):
             self.arm_state_topic = "/beh/arm/arm_state"
 
         # Initialise parameters from file
+        self.arm_pan_tilt_enabled = rospy.get_param("/arm_pan_tilt_enabled", False)
         self.controller_rate = rospy.get_param("/rates/controller_rate", 5.0)
         self.max_force = np.array(rospy.get_param("/wrench_command/max_force", [0.6, 0.3, 0.3]))
         self.max_torque = np.array(rospy.get_param("/wrench_command/max_torque", [0.06, 0.03, 0.03]))
@@ -232,43 +233,45 @@ class BeecoreController(object):
                 rospy.loginfo("ARM: Gripper Close")
                 self.send_arm_goal(ff_msgs.msg.ArmGoal(command=ff_msgs.msg.ArmGoal.GRIPPER_CLOSE))
 
-        # D-pad pan/tilt
-        dpad = msg.pan != 0 or msg.tilt != 0
-        fresh = dpad and not self.dpad_prev
-        self.dpad_prev = dpad
+        if self.arm_pan_tilt_enabled:
 
-        if not dpad:
-            return
+            # D-pad pan/tilt
+            dpad = msg.pan != 0 or msg.tilt != 0
+            fresh = dpad and not self.dpad_prev
+            self.dpad_prev = dpad
 
-        if self.arm_pan is None or self.arm_tilt is None:
-            rospy.logwarn("ARM: no joint samples on " + self.joint_sample_topic + ", D-pad ignored")
-            return
+            if not dpad:
+                return
 
-        # Fresh press: start from the measured pose, and override any running goal
-        if fresh:
-            self.cmd_pan = self.arm_pan
-            self.cmd_tilt = self.arm_tilt
-        # Held: wait for the running goal
-        elif self.arm_busy:
-            return
+            if self.arm_pan is None or self.arm_tilt is None:
+                rospy.logwarn("ARM: no joint samples on " + self.joint_sample_topic + ", D-pad ignored")
+                return
 
-        pan = float(np.clip(self.cmd_pan + msg.pan * STEP_DEG, *PAN_LIMITS_DEG))
-        tilt = float(np.clip(self.cmd_tilt + msg.tilt * STEP_DEG, *TILT_LIMITS_DEG))
+            # Fresh press: start from the measured pose, and override any running goal
+            if fresh:
+                self.cmd_pan = self.arm_pan
+                self.cmd_tilt = self.arm_tilt
+            # Held: wait for the running goal
+            elif self.arm_busy:
+                return
 
-        # At a limit
-        if pan == self.cmd_pan and tilt == self.cmd_tilt:
-            return
+            pan = float(np.clip(self.cmd_pan + msg.pan * STEP_DEG, *PAN_LIMITS_DEG))
+            tilt = float(np.clip(self.cmd_tilt + msg.tilt * STEP_DEG, *TILT_LIMITS_DEG))
 
-        # One axis -> ARM_PAN / ARM_TILT, both -> ARM_MOVE
-        if msg.pan != 0 and msg.tilt != 0:
-            goal = ff_msgs.msg.ArmGoal(command=ff_msgs.msg.ArmGoal.ARM_MOVE, pan=pan, tilt=tilt)
-        elif msg.pan != 0:
-            goal = ff_msgs.msg.ArmGoal(command=ff_msgs.msg.ArmGoal.ARM_PAN, pan=pan)
-        else:
-            goal = ff_msgs.msg.ArmGoal(command=ff_msgs.msg.ArmGoal.ARM_TILT, tilt=tilt)
+            # At a limit
+            if pan == self.cmd_pan and tilt == self.cmd_tilt:
+                return
 
-        rospy.loginfo("ARM: command=%d pan=%.1f tilt=%.1f", goal.command, pan, tilt)
-        self.send_arm_goal(goal)
+            # One axis -> ARM_PAN / ARM_TILT, both -> ARM_MOVE
+            if msg.pan != 0 and msg.tilt != 0:
+                goal = ff_msgs.msg.ArmGoal(command=ff_msgs.msg.ArmGoal.ARM_MOVE, pan=pan, tilt=tilt)
+            elif msg.pan != 0:
+                goal = ff_msgs.msg.ArmGoal(command=ff_msgs.msg.ArmGoal.ARM_PAN, pan=pan)
+            else:
+                goal = ff_msgs.msg.ArmGoal(command=ff_msgs.msg.ArmGoal.ARM_TILT, tilt=tilt)
+
+            rospy.loginfo("ARM: command=%d pan=%.1f tilt=%.1f", goal.command, pan, tilt)
+            self.send_arm_goal(goal)
 
 
     def start_srv_callback(self, req=std_srvs.srv.SetBoolRequest()):

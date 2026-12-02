@@ -1,11 +1,13 @@
-# Joystick inputs
-
+# Rates
 rates:
   # Joystick autorepeat_rate is 20 Hz, via rosrun
   # dock_cam_rate is 15.0, set in ASTROBEE_WS/src/astrobee/config/simulation/simulation.config
   # perch_cam_rate is 5.0, set in ASTROBEE_WS/src/astrobee/config/simulation/simulation.config
   # Define custom controller rate here:
   controller_rate: 5.0  # Hz
+
+# Controller flags
+arm_pan_tilt_enabled: false
 
 # Max wrench command values
 # Based off ReSWARM paper: arxiv.org/pdf/2301.01319
@@ -41,10 +43,6 @@ robot_sim:
   robot_in_perch_tf:
     position: [0.016600, -0.050900, -0.133100]   # x y z
     orientation: [0.0, 0.707107, 0.0, 0.707107]  # x y z w
-
-# self.robot_in_perch_tf = pu.pose_msg_to_array(
-#     Pose(position=Point(0.017, -0.051, -0.133),
-#           orientation=Quaternion(0.0, np.sqrt(2.0) / 2.0, 0.0, np.sqrt(2.0) / 2.0)))
 
 # Flight assist (viscous damping)
 flight_assist:
