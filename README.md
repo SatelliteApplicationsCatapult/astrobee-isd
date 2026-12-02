@@ -113,11 +113,11 @@ python gds_simulator.py
 <br>
 
 
-# How to run the training environment - Clean start from reboot
+# How to run data collection trials
 
 ## Terminal Setup
 ```bash
-# Initialise container
+# Initialise container, if stopped
 XAUTH=/tmp/.docker.xauth && touch $XAUTH && xauth nlist $DISPLAY | sed -e 's/^..../ffff/' | xauth -f $XAUTH nmerge -
 xhost +local:docker
 docker start astrobee
@@ -139,7 +139,7 @@ python3 run_gui.py
 
 ## GUI Preparation
 - Wait for the simulation to initialise
-    - Some warning/errors in the CLI about heartbeat and nodelet can be ignored
+    - Some warnings/errors in the CLI about heartbeat and nodelet can be ignored
     - Confirm that in RViz the pointcloud data is displaying correctly
 - Open browser windows
     - http://localhost:8090/
@@ -159,13 +159,17 @@ python3 run_gui.py
     - Now toggle the activation call to the control node:
         -  Custom FAM Control Start
     - At this stage, all feedback LEDs on the right-side panel of the GUI should be green
-    - Confirm the robot now moves in response to gamepad inputs
+- Confirm the robot now moves in response to gamepad inputs
+- Press gamepad button Y and wait for the arm to be deployed
+- Once arm is deployed, press gamepad button B to open gripper
 - Now the system is ready for multiple experimental runs to take place
 
 ## Experiment Run Preparation
 - Set the desired tool initial conditions under the 'Tool Spawn' section
-- Set rosbag suffix to a desired name (the ID and timestamp will increment automatically, to ensure
-  folder name uniqueness)
+- Ensure arm is deployed, and gripper is in the open position
+- Ensure Data version is up-to-date (refer to Interfaces sheet)
+- Set session and UID numbers
+- Set an optional suffix if desired (timestamp will increment automatically, to ensure folder name uniqueness)
 - Under the 'Camera Control' tab, the four camera views can be adjusted if necessary, but it is
   recommended they are kept as default
 - Under the 'Topics' tab, any currently available topics can be selected for recording
@@ -182,6 +186,14 @@ python3 run_gui.py
 - Press 'Stop Recording' to end the recording
 - The rosbag will now be saved under the stated folder
 - Repeat these steps as required
+
+## Quick Repeated Recordings Checklist
+- Open gripper
+- Randomise tool
+- Reset experiment
+- Start recording
+- Set capture outcome
+- Stop recording
 
 ## Notes
 - Sometimes the pointcloud (PerchCam) sensor does not initialise correctly, and only displays a
